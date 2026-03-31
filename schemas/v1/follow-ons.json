@@ -1,0 +1,41 @@
+{
+  "additionalProperties": true,
+  "description": "A suggested follow-on research query.",
+  "properties": {
+    "query": {
+      "title": "Query",
+      "type": "string"
+    },
+    "rationale": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Rationale"
+    },
+    "estimated_providers": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Estimated Providers",
+      "type": "array"
+    },
+    "related_claims": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Related Claims",
+      "type": "array"
+    }
+  },
+  "required": [
+    "query"
+  ],
+  "title": "FollowOn",
+  "type": "object"
+}

@@ -1,0 +1,132 @@
+{
+  "$defs": {
+    "Source": {
+      "additionalProperties": true,
+      "description": "A single deduplicated source in the registry.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "url_canonical": {
+          "title": "Url Canonical",
+          "type": "string"
+        },
+        "canonical_id": {
+          "title": "Canonical Id",
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "domain": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Domain"
+        },
+        "source_type": {
+          "default": "web",
+          "enum": [
+            "web",
+            "academic",
+            "government",
+            "news",
+            "documentation",
+            "social",
+            "other"
+          ],
+          "title": "Source Type",
+          "type": "string"
+        },
+        "quality_tier": {
+          "anyOf": [
+            {
+              "enum": [
+                "authoritative",
+                "reliable",
+                "mixed",
+                "unverified"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Quality Tier"
+        },
+        "cited_by_providers": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Cited By Providers",
+          "type": "array"
+        },
+        "citation_count": {
+          "default": 0,
+          "title": "Citation Count",
+          "type": "integer"
+        },
+        "first_seen_provider": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "First Seen Provider"
+        }
+      },
+      "required": [
+        "id",
+        "url",
+        "url_canonical",
+        "canonical_id"
+      ],
+      "title": "Source",
+      "type": "object"
+    }
+  },
+  "additionalProperties": true,
+  "description": "sources/registry.json — deduplicated source list across all providers.",
+  "properties": {
+    "version": {
+      "default": "1.0",
+      "title": "Version",
+      "type": "string"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/Source"
+      },
+      "title": "Sources",
+      "type": "array"
+    }
+  },
+  "title": "SourcesRegistry",
+  "type": "object"
+}

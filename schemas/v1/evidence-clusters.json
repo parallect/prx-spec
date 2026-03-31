@@ -1,0 +1,87 @@
+{
+  "$defs": {
+    "EvidenceCluster": {
+      "additionalProperties": true,
+      "description": "A cluster of semantically aligned claims.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "consensus_level": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Consensus Level"
+        },
+        "claim_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Claim Ids",
+          "type": "array"
+        },
+        "provider_agreement": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Provider Agreement",
+          "type": "object"
+        },
+        "contradictions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Contradictions",
+          "type": "array"
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Notes"
+        }
+      },
+      "required": [
+        "id",
+        "label"
+      ],
+      "title": "EvidenceCluster",
+      "type": "object"
+    }
+  },
+  "additionalProperties": true,
+  "description": "evidence/clusters.json — aligned claim clusters.",
+  "properties": {
+    "version": {
+      "default": "1.0",
+      "title": "Version",
+      "type": "string"
+    },
+    "clusters": {
+      "items": {
+        "$ref": "#/$defs/EvidenceCluster"
+      },
+      "title": "Clusters",
+      "type": "array"
+    }
+  },
+  "title": "EvidenceClusters",
+  "type": "object"
+}

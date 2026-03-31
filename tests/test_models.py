@@ -1,0 +1,227 @@
+"""Tests for Pydantic models — construction, validation, serialization."""
+
+from datetime import datetime, timezone
+
+import pytest
+from pydantic import ValidationError
+
+from prx_spec.models.attestation_models import Attestation, Signer, Subject
+from prx_spec.models.evidence import EvidenceCluster, EvidenceEdge
+from prx_spec.models.history import ContinuationEntry
+from prx_spec.models.manifest import Manifest, Producer
+from prx_spec.models.provider import Citation, ProviderMeta, TokenUsage
+from prx_spec.models.sources import Source, SourcesRegistry
+from prx_spec.models.synthesis import BasicClaim, ClaimsFile, EnhancedClaim, FollowOn
+
+
+class TestManifest:
+    def test_valid_manifest(self):
+        m = Manifest(
+            spec_version="1.0",
+            id="prx_a1b2c3d4",
+            query="Test query",
+            created_at=datetime(2026, 3, 29, tzinfo=timezone.utc),
+            producer=Producer(name="test", version="0.1.0"),
+            providers_used=["perplexity"],
+            has_synthesis=False,
+            has_claims=False,
+            has_sources=False,
+            has_evidence_graph=False,
+            has_follow_ons=False,
+        )
+        assert m.id == "prx_a1b2c3d4"
+        assert m.tags == []
+        assert m.total_cost_usd is None
+
+    def test_invalid_id_format(self):
+        with pytest.raises(ValidationError, match="string_pattern_mismatch"):
+            Manifest(
+                spec_version="1.0",
+                id="bad_id",
+                query="Test",
+                created_at=datetime.now(timezone.utc),
+                producer=Producer(name="test", version="0.1.0"),
+                providers_used=["perplexity"],
+                has_synthesis=False,
+                has_claims=False,
+                has_sources=False,
+                has_evidence_graph=False,
+                has_follow_ons=False,
+            )
+
+    def test_empty_providers_rejected(self):
+        with pytest.raises(ValidationError):
+            Manifest(
+                spec_version="1.0",
+                id="prx_a1b2c3d4",
+                query="Test",
+                created_at=datetime.now(timezone.utc),
+                producer=Producer(name="test", version="0.1.0"),
+                providers_used=[],
+                has_synthesis=False,
+                has_claims=False,
+                has_sources=False,
+                has_evidence_graph=False,
+                has_follow_ons=False,
+            )
+
+    def test_extension_keys_preserved(self):
+        m = Manifest.model_validate({
+            "spec_version": "1.0",
+            "id": "prx_a1b2c3d4",
+            "query": "Test",
+            "created_at": "2026-03-29T10:00:00Z",
+            "producer": {"name": "test", "version": "0.1.0"},
+            "providers_used": ["perplexity"],
+            "has_synthesis": False,
+            "has_claims": False,
+            "has_sources": False,
+            "has_evidence_graph": False,
+            "has_follow_ons": False,
+            "x-custom": "hello",
+        })
+        dumped = m.model_dump()
+        assert dumped["x-custom"] == "hello"
+
+    def test_json_round_trip(self):
+        m = Manifest(
+            spec_version="1.0",
+            id="prx_a1b2c3d4",
+            query="Test",
+            created_at=datetime(2026, 3, 29, tzinfo=timezone.utc),
+            producer=Producer(name="test", version="0.1.0"),
+            providers_used=["perplexity"],
+            has_synthesis=True,
+            has_claims=False,
+            has_sources=False,
+            has_evidence_graph=False,
+            has_follow_ons=False,
+        )
+        json_str = m.model_dump_json()
+        m2 = Manifest.model_validate_json(json_str)
+        assert m2 == m
+
+
+class TestProviderModels:
+    def test_citation(self):
+        c = Citation(index=1, url="https://example.com", title="Example")
+        assert c.snippet is None
+
+    def test_provider_meta_statuses(self):
+        for status in ("completed", "partial", "failed"):
+            pm = ProviderMeta(provider="test", status=status)
+            assert pm.status == status
+
+    def test_invalid_status_rejected(self):
+        with pytest.raises(ValidationError):
+            ProviderMeta(provider="test", status="unknown")
+
+    def test_token_usage(self):
+        t = TokenUsage(input=100, output=200, total=300)
+        assert t.total == 300
+
+
+class TestSynthesisModels:
+    def test_basic_claim(self):
+        c = BasicClaim(id="claim_001", content="Test claim")
+        assert c.providers_supporting == []
+        assert c.category is None
+
+    def test_enhanced_claim_extends_basic(self):
+        c = EnhancedClaim(
+            id="claim_001",
+            content="Test claim",
+            confidence=0.85,
+            cluster_id="cluster_001",
+            evidence_ids=["ev_001"],
+        )
+        assert c.confidence == 0.85
+        assert isinstance(c, BasicClaim)
+
+    def test_confidence_bounds(self):
+        with pytest.raises(ValidationError):
+            EnhancedClaim(id="c", content="t", confidence=1.5)
+        with pytest.raises(ValidationError):
+            EnhancedClaim(id="c", content="t", confidence=-0.1)
+
+    def test_claims_file(self):
+        cf = ClaimsFile(
+            extraction_model="test-model",
+            extraction_version="basic-v1",
+            claims=[BasicClaim(id="c1", content="claim 1")],
+        )
+        assert len(cf.claims) == 1
+
+    def test_follow_on(self):
+        f = FollowOn(query="Follow up?", rationale="Because.")
+        assert f.estimated_providers == []
+
+
+class TestSourcesModels:
+    def test_source_types(self):
+        for st in ("web", "academic", "government", "news", "documentation", "social", "other"):
+            s = Source(
+                id="s1", url="https://x.com", url_canonical="https://x.com",
+                canonical_id="sha256:abc", source_type=st,
+            )
+            assert s.source_type == st
+
+    def test_invalid_source_type(self):
+        with pytest.raises(ValidationError):
+            Source(
+                id="s1", url="https://x.com", url_canonical="https://x.com",
+                canonical_id="sha256:abc", source_type="garbage",
+            )
+
+    def test_registry(self):
+        reg = SourcesRegistry(sources=[])
+        assert reg.version == "1.0"
+
+
+class TestEvidenceModels:
+    def test_evidence_edge_relations(self):
+        for rel in ("supports", "contradicts", "mentions", "qualifies"):
+            e = EvidenceEdge(id="e1", claim_id="c1", source_id="s1", relation=rel)
+            assert e.relation == rel
+
+    def test_relevance_score_bounds(self):
+        with pytest.raises(ValidationError):
+            EvidenceEdge(
+                id="e1", claim_id="c1", source_id="s1",
+                relation="supports", relevance_score=1.5,
+            )
+
+    def test_cluster(self):
+        c = EvidenceCluster(id="cl1", label="Topic A", claim_ids=["c1", "c2"])
+        assert len(c.claim_ids) == 2
+
+
+class TestHistoryModels:
+    def test_continuation(self):
+        entry = ContinuationEntry(
+            bundle_id="prx_a1b2c3d4",
+            query="Test",
+            created_at=datetime(2026, 3, 29, tzinfo=timezone.utc),
+        )
+        assert entry.relationship == "original"
+
+
+class TestAttestationModels:
+    def test_attestation_types(self):
+        for att_type in (
+            "provider_response", "synthesis", "claim_extraction", "enhancement", "bundle",
+        ):
+            att = Attestation(
+                version="1.0",
+                type=att_type,
+                signer=Signer(
+                    type="platform",
+                    identity="parallect.ai",
+                    key_id="prx_pub_test1234",
+                    public_key_url="https://parallect.ai/.well-known/prx-keys.json",
+                ),
+                subject=Subject(file="manifest.json", sha256="abc123"),
+                algorithm="ed25519",
+            )
+            assert att.type == att_type
+            assert att.signature is None

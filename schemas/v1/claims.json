@@ -1,0 +1,217 @@
+{
+  "$defs": {
+    "BasicClaim": {
+      "additionalProperties": true,
+      "description": "A claim extracted at the basic (OSS) tier.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "content": {
+          "title": "Content",
+          "type": "string"
+        },
+        "providers_supporting": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Providers Supporting",
+          "type": "array"
+        },
+        "providers_contradicting": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Providers Contradicting",
+          "type": "array"
+        },
+        "category": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Category"
+        }
+      },
+      "required": [
+        "id",
+        "content"
+      ],
+      "title": "BasicClaim",
+      "type": "object"
+    },
+    "EnhancedClaim": {
+      "additionalProperties": true,
+      "description": "A claim extracted at the enhanced (premium) tier. Extends BasicClaim.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "content": {
+          "title": "Content",
+          "type": "string"
+        },
+        "providers_supporting": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Providers Supporting",
+          "type": "array"
+        },
+        "providers_contradicting": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Providers Contradicting",
+          "type": "array"
+        },
+        "category": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Category"
+        },
+        "normalized_content": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Normalized Content"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confidence"
+        },
+        "confidence_level": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confidence Level"
+        },
+        "cluster_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cluster Id"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "qualifiers": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Qualifiers",
+          "type": "array"
+        },
+        "extraction_metadata": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Extraction Metadata"
+        }
+      },
+      "required": [
+        "id",
+        "content"
+      ],
+      "title": "EnhancedClaim",
+      "type": "object"
+    }
+  },
+  "additionalProperties": true,
+  "description": "synthesis/claims.json — container for extracted claims.",
+  "properties": {
+    "extraction_model": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Extraction Model"
+    },
+    "extraction_version": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Extraction Version"
+    },
+    "claims": {
+      "items": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/BasicClaim"
+          },
+          {
+            "$ref": "#/$defs/EnhancedClaim"
+          }
+        ]
+      },
+      "title": "Claims",
+      "type": "array"
+    }
+  },
+  "title": "ClaimsFile",
+  "type": "object"
+}
