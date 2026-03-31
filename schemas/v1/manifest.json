@@ -1,0 +1,182 @@
+{
+  "$defs": {
+    "Producer": {
+      "additionalProperties": true,
+      "description": "Tool that created the bundle.",
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ],
+      "title": "Producer",
+      "type": "object"
+    }
+  },
+  "additionalProperties": true,
+  "description": "manifest.json — declares what the bundle contains and how it was produced.",
+  "properties": {
+    "$schema": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "$Schema"
+    },
+    "spec_version": {
+      "default": "1.0",
+      "title": "Spec Version",
+      "type": "string"
+    },
+    "id": {
+      "pattern": "^prx_[0-9a-f]{8}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "query": {
+      "title": "Query",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "updated_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Updated At"
+    },
+    "producer": {
+      "$ref": "#/$defs/Producer"
+    },
+    "providers_used": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Providers Used",
+      "type": "array"
+    },
+    "has_synthesis": {
+      "title": "Has Synthesis",
+      "type": "boolean"
+    },
+    "has_claims": {
+      "title": "Has Claims",
+      "type": "boolean"
+    },
+    "has_sources": {
+      "title": "Has Sources",
+      "type": "boolean"
+    },
+    "has_evidence_graph": {
+      "title": "Has Evidence Graph",
+      "type": "boolean"
+    },
+    "has_follow_ons": {
+      "title": "Has Follow Ons",
+      "type": "boolean"
+    },
+    "has_checksums": {
+      "default": false,
+      "title": "Has Checksums",
+      "type": "boolean"
+    },
+    "has_attestations": {
+      "default": false,
+      "title": "Has Attestations",
+      "type": "boolean"
+    },
+    "total_cost_usd": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Total Cost Usd"
+    },
+    "total_duration_seconds": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Total Duration Seconds"
+    },
+    "enhanced_by": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Enhanced By"
+    },
+    "parent_bundle_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Parent Bundle Id"
+    },
+    "tags": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Tags",
+      "type": "array"
+    }
+  },
+  "required": [
+    "id",
+    "query",
+    "created_at",
+    "producer",
+    "providers_used",
+    "has_synthesis",
+    "has_claims",
+    "has_sources",
+    "has_evidence_graph",
+    "has_follow_ons"
+  ],
+  "title": "Manifest",
+  "type": "object"
+}

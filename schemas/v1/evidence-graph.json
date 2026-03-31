@@ -1,0 +1,96 @@
+{
+  "$defs": {
+    "EvidenceEdge": {
+      "additionalProperties": true,
+      "description": "A single evidence link from a claim to a source.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "claim_id": {
+          "title": "Claim Id",
+          "type": "string"
+        },
+        "source_id": {
+          "title": "Source Id",
+          "type": "string"
+        },
+        "relation": {
+          "enum": [
+            "supports",
+            "contradicts",
+            "mentions",
+            "qualifies"
+          ],
+          "title": "Relation",
+          "type": "string"
+        },
+        "snippet": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snippet"
+        },
+        "relevance_score": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Relevance Score"
+        },
+        "discovered_by_provider": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Discovered By Provider"
+        }
+      },
+      "required": [
+        "id",
+        "claim_id",
+        "source_id",
+        "relation"
+      ],
+      "title": "EvidenceEdge",
+      "type": "object"
+    }
+  },
+  "additionalProperties": true,
+  "description": "evidence/graph.json — relational graph connecting claims to sources.",
+  "properties": {
+    "version": {
+      "default": "1.0",
+      "title": "Version",
+      "type": "string"
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/EvidenceEdge"
+      },
+      "title": "Evidence",
+      "type": "array"
+    }
+  },
+  "title": "EvidenceGraph",
+  "type": "object"
+}

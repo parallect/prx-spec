@@ -1,0 +1,48 @@
+{
+  "$defs": {
+    "ContinuationEntry": {
+      "additionalProperties": true,
+      "description": "A single entry in a research continuation chain.",
+      "properties": {
+        "bundle_id": {
+          "title": "Bundle Id",
+          "type": "string"
+        },
+        "query": {
+          "title": "Query",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "relationship": {
+          "default": "original",
+          "title": "Relationship",
+          "type": "string"
+        }
+      },
+      "required": [
+        "bundle_id",
+        "query",
+        "created_at"
+      ],
+      "title": "ContinuationEntry",
+      "type": "object"
+    }
+  },
+  "additionalProperties": true,
+  "description": "history/continuations.json — continuation chain metadata.",
+  "properties": {
+    "chain": {
+      "items": {
+        "$ref": "#/$defs/ContinuationEntry"
+      },
+      "title": "Chain",
+      "type": "array"
+    }
+  },
+  "title": "Continuations",
+  "type": "object"
+}
