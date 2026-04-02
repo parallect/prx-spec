@@ -1,6 +1,6 @@
 """Generate JSON Schema files from Pydantic models.
 
-Usage: uv run python -m prx_spec.schemas.export
+Usage: uv run python -m prx_spec.schemas
 """
 
 from __future__ import annotations
