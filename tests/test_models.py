@@ -126,6 +126,24 @@ class TestSynthesisModels:
         c = BasicClaim(id="claim_001", content="Test claim")
         assert c.providers_supporting == []
         assert c.category is None
+        assert c.claim_type is None
+
+    def test_basic_claim_with_standard_claim_type(self):
+        c = BasicClaim(id="claim_001", content="Test claim", claim_type="quantitative_finding")
+        assert c.claim_type == "quantitative_finding"
+
+    def test_basic_claim_with_extension_claim_type(self):
+        c = BasicClaim(id="claim_001", content="Test claim", claim_type="x-anecdote")
+        assert c.claim_type == "x-anecdote"
+
+    def test_basic_claim_with_unknown_claim_type_warns(self):
+        with pytest.warns(UserWarning, match="Unknown claim_type"):
+            BasicClaim(id="claim_001", content="Test claim", claim_type="not_a_real_type")
+
+    def test_basic_claim_without_claim_type_backward_compat(self):
+        c = BasicClaim.model_validate({"id": "claim_001", "content": "Test claim"})
+        assert c.claim_type is None
+        assert c.category is None
 
     def test_enhanced_claim_extends_basic(self):
         c = EnhancedClaim(
