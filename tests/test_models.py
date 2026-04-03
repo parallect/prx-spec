@@ -101,6 +101,69 @@ class TestManifest:
         m2 = Manifest.model_validate_json(json_str)
         assert m2 == m
 
+    def test_manifest_with_jsonld_context(self):
+        from prx_spec.provenance import PRX_JSONLD_CONTEXT
+
+        m = Manifest(
+            spec_version="1.0",
+            id="prx_a1b2c3d4",
+            query="Test",
+            created_at=datetime(2026, 3, 29, tzinfo=timezone.utc),
+            producer=Producer(name="test", version="0.1.0"),
+            providers_used=["perplexity"],
+            has_synthesis=False,
+            has_claims=False,
+            has_sources=False,
+            has_evidence_graph=False,
+            has_follow_ons=False,
+            context=PRX_JSONLD_CONTEXT,
+            type_="prov:Entity",
+        )
+        assert m.context == PRX_JSONLD_CONTEXT
+        assert m.type_ == "prov:Entity"
+        # Verify alias serialization
+        dumped = m.model_dump(by_alias=True, exclude_none=True)
+        assert "@context" in dumped
+        assert "@type" in dumped
+        assert dumped["@type"] == "prov:Entity"
+
+    def test_manifest_without_context_backward_compat(self):
+        m = Manifest.model_validate({
+            "spec_version": "1.0",
+            "id": "prx_a1b2c3d4",
+            "query": "Test",
+            "created_at": "2026-03-29T10:00:00Z",
+            "producer": {"name": "test", "version": "0.1.0"},
+            "providers_used": ["perplexity"],
+            "has_synthesis": False,
+            "has_claims": False,
+            "has_sources": False,
+            "has_evidence_graph": False,
+            "has_follow_ons": False,
+        })
+        assert m.context is None
+        assert m.type_ is None
+
+    def test_manifest_with_at_context_alias(self):
+        """Test that @context and @type work via their JSON alias names."""
+        m = Manifest.model_validate({
+            "@context": {"schema": "https://schema.org/"},
+            "@type": "prov:Entity",
+            "spec_version": "1.0",
+            "id": "prx_a1b2c3d4",
+            "query": "Test",
+            "created_at": "2026-03-29T10:00:00Z",
+            "producer": {"name": "test", "version": "0.1.0"},
+            "providers_used": ["perplexity"],
+            "has_synthesis": False,
+            "has_claims": False,
+            "has_sources": False,
+            "has_evidence_graph": False,
+            "has_follow_ons": False,
+        })
+        assert m.context == {"schema": "https://schema.org/"}
+        assert m.type_ == "prov:Entity"
+
 
 class TestProviderModels:
     def test_citation(self):
