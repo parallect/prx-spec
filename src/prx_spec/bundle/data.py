@@ -51,5 +51,8 @@ class BundleData:
     # Optional checksums
     checksums: dict[str, str] | None = None
 
+    # Optional provenance graph (PROV-O JSON-LD)
+    provenance_graph: dict | None = None
+
     # Plugins (raw bytes keyed by relative path)
     plugins: dict[str, bytes] = field(default_factory=dict)

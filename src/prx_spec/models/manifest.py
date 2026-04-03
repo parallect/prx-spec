@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -21,6 +22,8 @@ class Manifest(BaseModel):
 
     model_config = ConfigDict(extra="allow", populate_by_name=True)
 
+    context: dict[str, Any] | None = Field(None, alias="@context")
+    type_: str | None = Field(None, alias="@type")
     schema_url: str | None = Field(None, alias="$schema")
     spec_version: str = "1.0"
     id: str = Field(..., pattern=r"^prx_[0-9a-f]{8}$")

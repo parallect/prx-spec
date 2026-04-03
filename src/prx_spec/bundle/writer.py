@@ -9,6 +9,7 @@ from pathlib import Path
 
 from prx_spec.bundle.data import BundleData
 from prx_spec.errors import BundleWriteError
+from prx_spec.provenance import PRX_JSONLD_CONTEXT, build_provenance_graph
 
 
 def _to_json_bytes(obj: object) -> bytes:
@@ -42,6 +43,16 @@ def write_bundle(bundle: BundleData, output_path: Path | str) -> Path:
     """
     output_path = Path(output_path)
     root = bundle.manifest.id
+
+    # Inject @context and @type if not already set
+    if bundle.manifest.context is None:
+        bundle.manifest.context = PRX_JSONLD_CONTEXT
+    if bundle.manifest.type_ is None:
+        bundle.manifest.type_ = "prov:Entity"
+
+    # Build provenance graph if not already provided
+    if bundle.provenance_graph is None:
+        bundle.provenance_graph = build_provenance_graph(bundle.manifest)
 
     try:
         with tarfile.open(output_path, "w:gz") as tar:
@@ -127,7 +138,14 @@ def write_bundle(bundle: BundleData, output_path: Path | str) -> Path:
                     ("\n".join(lines) + "\n").encode("utf-8"),
                 )
 
-            # 10. plugins/ (optional, raw bytes)
+            # 10. provenance/ (optional)
+            if bundle.provenance_graph is not None:
+                prov_bytes = json.dumps(
+                    bundle.provenance_graph, indent=2, ensure_ascii=False
+                ).encode("utf-8")
+                _add_bytes(tar, f"{root}/provenance/graph.jsonld", prov_bytes)
+
+            # 11. plugins/ (optional, raw bytes)
             for plugin_path in sorted(bundle.plugins.keys()):
                 _add_bytes(tar, f"{root}/plugins/{plugin_path}", bundle.plugins[plugin_path])
 
