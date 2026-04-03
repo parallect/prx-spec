@@ -73,10 +73,81 @@
       ],
       "title": "EvidenceEdge",
       "type": "object"
+    },
+    "ClaimRelation": {
+      "additionalProperties": true,
+      "description": "A directional relation between two claims.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "source_claim_id": {
+          "title": "Source Claim Id",
+          "description": "The claim that is the origin of the relation.",
+          "type": "string"
+        },
+        "target_claim_id": {
+          "title": "Target Claim Id",
+          "description": "The claim that is the target of the relation.",
+          "type": "string"
+        },
+        "relation_type": {
+          "enum": [
+            "supports",
+            "contradicts",
+            "extends",
+            "supersedes",
+            "qualifies",
+            "retracts",
+            "same_as",
+            "mentions"
+          ],
+          "title": "Relation Type",
+          "type": "string",
+          "description": "The type of relation between claims. supports: source claim provides evidence for target. contradicts: source claim conflicts with target. extends: source claim builds upon or elaborates target. supersedes: source claim replaces target (newer/more accurate). qualifies: source claim adds conditions or caveats to target. retracts: source claim formally withdraws target. same_as: claims express the same assertion differently. mentions: source claim references target without asserting agreement or disagreement."
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confidence",
+          "description": "Confidence score for this relation (0.0–1.0)."
+        },
+        "metadata": {
+          "anyOf": [
+            {
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Metadata",
+          "description": "Optional metadata about this relation."
+        }
+      },
+      "required": [
+        "id",
+        "source_claim_id",
+        "target_claim_id",
+        "relation_type"
+      ],
+      "title": "ClaimRelation",
+      "type": "object"
     }
   },
   "additionalProperties": true,
-  "description": "evidence/graph.json — relational graph connecting claims to sources.",
+  "description": "evidence/graph.json — relational graph connecting claims to sources, with optional claim-to-claim relations.",
   "properties": {
     "version": {
       "default": "1.0",
@@ -89,6 +160,21 @@
       },
       "title": "Evidence",
       "type": "array"
+    },
+    "claim_relations": {
+      "items": {
+        "$ref": "#/$defs/ClaimRelation"
+      },
+      "title": "Claim Relations",
+      "description": "Directional relations between claims in the evidence graph.",
+      "type": "array",
+      "default": []
+    },
+    "has_claim_relations": {
+      "default": false,
+      "title": "Has Claim Relations",
+      "description": "Whether this graph includes claim-to-claim relations.",
+      "type": "boolean"
     }
   },
   "title": "EvidenceGraph",

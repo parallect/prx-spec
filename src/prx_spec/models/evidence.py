@@ -21,6 +21,28 @@ class EvidenceEdge(BaseModel):
     discovered_by_provider: str | None = None
 
 
+class ClaimRelation(BaseModel):
+    """A directional relation between two claims."""
+
+    model_config = ConfigDict(extra="allow")
+
+    id: str
+    source_claim_id: str
+    target_claim_id: str
+    relation_type: Literal[
+        "supports",
+        "contradicts",
+        "extends",
+        "supersedes",
+        "qualifies",
+        "retracts",
+        "same_as",
+        "mentions",
+    ]
+    confidence: float | None = Field(None, ge=0.0, le=1.0)
+    metadata: dict | None = None
+
+
 class EvidenceGraph(BaseModel):
     """evidence/graph.json — relational graph connecting claims to sources."""
 
@@ -28,6 +50,8 @@ class EvidenceGraph(BaseModel):
 
     version: str = "1.0"
     evidence: list[EvidenceEdge] = Field(default_factory=list)
+    claim_relations: list[ClaimRelation] = Field(default_factory=list)
+    has_claim_relations: bool = False
 
 
 class EvidenceCluster(BaseModel):
