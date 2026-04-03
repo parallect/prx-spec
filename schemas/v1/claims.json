@@ -37,6 +37,31 @@
           ],
           "default": null,
           "title": "Category"
+        },
+        "claim_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Claim Type",
+          "description": "Recommended claim type from the PRX taxonomy. Custom types should use the 'x-' prefix (e.g. 'x-anecdote').",
+          "x-recommended-values": [
+            "quantitative_finding",
+            "null_finding",
+            "mechanism",
+            "causal_relation",
+            "categorical_statement",
+            "conditional_hypothesis",
+            "definition",
+            "comparison",
+            "prediction",
+            "recommendation"
+          ]
         }
       },
       "required": [
@@ -83,6 +108,31 @@
           ],
           "default": null,
           "title": "Category"
+        },
+        "claim_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Claim Type",
+          "description": "Recommended claim type from the PRX taxonomy. Custom types should use the 'x-' prefix (e.g. 'x-anecdote').",
+          "x-recommended-values": [
+            "quantitative_finding",
+            "null_finding",
+            "mechanism",
+            "causal_relation",
+            "categorical_statement",
+            "conditional_hypothesis",
+            "definition",
+            "comparison",
+            "prediction",
+            "recommendation"
+          ]
         },
         "normalized_content": {
           "anyOf": [
