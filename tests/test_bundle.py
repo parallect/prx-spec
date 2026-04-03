@@ -10,6 +10,7 @@ import pytest
 
 from prx_spec.bundle import BundleData, read_bundle, write_bundle
 from prx_spec.errors import BundleReadError
+from prx_spec.models.evidence import ClaimRelation, EvidenceEdge, EvidenceGraph
 
 
 class TestRoundTrip:
@@ -126,6 +127,64 @@ class TestReaderErrors:
             pass
         with pytest.raises(BundleReadError, match="empty"):
             read_bundle(archive)
+
+
+class TestClaimRelationsRoundTrip:
+    def test_bundle_with_claim_relations_round_trip(
+        self, minimal_bundle: BundleData, tmp_path: Path
+    ):
+        minimal_bundle.evidence_graph = EvidenceGraph(
+            version="1.0",
+            evidence=[
+                EvidenceEdge(
+                    id="ev_001", claim_id="c1", source_id="s1", relation="supports"
+                ),
+            ],
+            claim_relations=[
+                ClaimRelation(
+                    id="cr_001",
+                    source_claim_id="c1",
+                    target_claim_id="c2",
+                    relation_type="contradicts",
+                    confidence=0.85,
+                ),
+                ClaimRelation(
+                    id="cr_002",
+                    source_claim_id="c2",
+                    target_claim_id="c3",
+                    relation_type="extends",
+                ),
+            ],
+            has_claim_relations=True,
+        )
+
+        out = tmp_path / "with_claim_relations.prx"
+        write_bundle(minimal_bundle, out)
+        loaded = read_bundle(out)
+
+        assert loaded.evidence_graph is not None
+        assert len(loaded.evidence_graph.evidence) == 1
+        assert len(loaded.evidence_graph.claim_relations) == 2
+        assert loaded.evidence_graph.has_claim_relations is True
+
+        cr1 = loaded.evidence_graph.claim_relations[0]
+        assert cr1.id == "cr_001"
+        assert cr1.source_claim_id == "c1"
+        assert cr1.target_claim_id == "c2"
+        assert cr1.relation_type == "contradicts"
+        assert cr1.confidence == 0.85
+
+    def test_bundle_without_claim_relations_backward_compat(
+        self, full_bundle: BundleData, tmp_path: Path
+    ):
+        """Existing bundles without claim_relations still round-trip fine."""
+        out = tmp_path / "no_claim_relations.prx"
+        write_bundle(full_bundle, out)
+        loaded = read_bundle(out)
+
+        assert loaded.evidence_graph is not None
+        assert loaded.evidence_graph.claim_relations == []
+        assert loaded.evidence_graph.has_claim_relations is False
 
 
 class TestPlugins:
