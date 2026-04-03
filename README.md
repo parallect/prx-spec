@@ -183,6 +183,15 @@ from prx_spec.schemas import export_schemas
 export_schemas("schemas/v1")
 ```
 
+## Best Practices
+
+See [docs/best-practices.md](docs/best-practices.md) for recommended implementation practices, including:
+
+- **Response Hashing** — Hash raw provider responses at receipt time (SHA-256) and record them in `input_report_hashes`. Since no AI provider signs text responses today, this is the strongest practical measure for establishing chain of custody over provider outputs.
+- **Claim Type Classification** — Use the standardized taxonomy from `prx_spec.claim_types` for consistent claim categorization.
+- **Provenance Graphs** — Include W3C PROV-O provenance graphs for full research lineage.
+- **Attestation Signing** — Sign bundle-level attestations with Ed25519 for verifiable provenance.
+
 ## Development
 
 ```bash

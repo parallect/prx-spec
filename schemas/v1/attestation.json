@@ -38,7 +38,8 @@
             }
           ],
           "default": null,
-          "title": "Query Sha256"
+          "title": "Query Sha256",
+          "description": "RECOMMENDED. Hex-encoded SHA-256 hash of the original research query. Implementations SHOULD populate this to enable query integrity verification."
         },
         "synthesis_sha256": {
           "anyOf": [
@@ -50,7 +51,8 @@
             }
           ],
           "default": null,
-          "title": "Synthesis Sha256"
+          "title": "Synthesis Sha256",
+          "description": "RECOMMENDED. Hex-encoded SHA-256 hash of the synthesis report content. Implementations SHOULD populate this to enable synthesis integrity verification."
         },
         "input_report_hashes": {
           "anyOf": [
@@ -65,7 +67,8 @@
             }
           ],
           "default": null,
-          "title": "Input Report Hashes"
+          "title": "Input Report Hashes",
+          "description": "RECOMMENDED. Dictionary mapping provider names to hex-encoded SHA-256 hashes of their raw response bodies. Implementations SHOULD hash raw provider responses immediately at receipt time, before any parsing or processing, to establish chain of custody. See docs/best-practices.md for details."
         },
         "input_bundle_sha256": {
           "anyOf": [
