@@ -1,0 +1,27 @@
+{
+  "@context": {
+    "schema": "https://schema.org/",
+    "prov": "http://www.w3.org/ns/prov#",
+    "prx": "https://prx-spec.parallect.ai/ns/v1#",
+    "id": "@id",
+    "type": "@type",
+    "query": "schema:query",
+    "created_at": "prov:generatedAtTime",
+    "updated_at": "schema:dateModified",
+    "producer": "prov:wasAttributedTo",
+    "providers_used": "prx:providersUsed",
+    "parent_bundle_id": "prov:wasDerivedFrom",
+    "enhanced_by": "prx:enhancedBy",
+    "spec_version": "prx:specVersion",
+    "has_synthesis": "prx:hasSynthesis",
+    "has_claims": "prx:hasClaims",
+    "has_sources": "prx:hasSources",
+    "has_evidence_graph": "prx:hasEvidenceGraph",
+    "has_follow_ons": "prx:hasFollowOns",
+    "has_checksums": "prx:hasChecksums",
+    "has_attestations": "prx:hasAttestations",
+    "total_cost_usd": "prx:totalCostUsd",
+    "total_duration_seconds": "prx:totalDurationSeconds",
+    "tags": "schema:keywords"
+  }
+}

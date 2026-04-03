@@ -187,6 +187,76 @@ class TestClaimRelationsRoundTrip:
         assert loaded.evidence_graph.has_claim_relations is False
 
 
+class TestProvenanceRoundTrip:
+    def test_bundle_includes_provenance_graph(self, minimal_bundle: BundleData, tmp_path: Path):
+        out = tmp_path / "with_prov.prx"
+        write_bundle(minimal_bundle, out)
+        loaded = read_bundle(out)
+
+        # Writer should auto-generate provenance graph
+        assert loaded.provenance_graph is not None
+        assert "@context" in loaded.provenance_graph
+        assert "@graph" in loaded.provenance_graph
+
+        # Manifest should have @context and @type injected
+        assert loaded.manifest.context is not None
+        assert loaded.manifest.type_ == "prov:Entity"
+
+    def test_bundle_provenance_graph_has_entity(self, minimal_bundle: BundleData, tmp_path: Path):
+        out = tmp_path / "prov_entity.prx"
+        write_bundle(minimal_bundle, out)
+        loaded = read_bundle(out)
+
+        entities = [
+            n for n in loaded.provenance_graph["@graph"]
+            if n.get("@type") == "prov:Entity"
+        ]
+        assert len(entities) == 1
+        assert entities[0]["@id"] == f"prx:{minimal_bundle.manifest.id}"
+
+    def test_bundle_without_provenance_reads_fine(self, tmp_path: Path):
+        """A manually constructed archive without provenance/ still reads."""
+        import io
+        import tarfile
+
+        archive = tmp_path / "no_prov.prx"
+        manifest_data = {
+            "spec_version": "1.0",
+            "id": "prx_a1b2c3d4",
+            "query": "Test",
+            "created_at": "2026-03-29T10:00:00Z",
+            "producer": {"name": "test", "version": "0.1.0"},
+            "providers_used": ["perplexity"],
+            "has_synthesis": False,
+            "has_claims": False,
+            "has_sources": False,
+            "has_evidence_graph": False,
+            "has_follow_ons": False,
+        }
+        with tarfile.open(archive, "w:gz") as tar:
+            # manifest.json
+            mdata = json.dumps(manifest_data).encode()
+            info = tarfile.TarInfo(name="prx_a1b2c3d4/manifest.json")
+            info.size = len(mdata)
+            tar.addfile(info, io.BytesIO(mdata))
+
+            # query.md
+            qdata = b"# Query\nTest\n"
+            info = tarfile.TarInfo(name="prx_a1b2c3d4/query.md")
+            info.size = len(qdata)
+            tar.addfile(info, io.BytesIO(qdata))
+
+            # provider report
+            rdata = b"# Report\nContent\n"
+            info = tarfile.TarInfo(name="prx_a1b2c3d4/providers/perplexity/report.md")
+            info.size = len(rdata)
+            tar.addfile(info, io.BytesIO(rdata))
+
+        loaded = read_bundle(archive)
+        assert loaded.manifest.id == "prx_a1b2c3d4"
+        assert loaded.provenance_graph is None
+
+
 class TestPlugins:
     def test_plugins_round_trip(self, minimal_bundle: BundleData, tmp_path: Path):
         minimal_bundle.plugins = {

@@ -22,8 +22,34 @@
     }
   },
   "additionalProperties": true,
-  "description": "manifest.json — declares what the bundle contains and how it was produced.",
+  "description": "manifest.json — declares what the bundle contains and how it was produced.\n\nPROV-O Mapping:\n- Manifest (bundle) = prov:Entity\n- producer = prov:wasAttributedTo (SoftwareAgent)\n- created_at = prov:generatedAtTime\n- parent_bundle_id = prov:wasDerivedFrom\n- Research run = prov:Activity\n- AI providers = prov:SoftwareAgent",
   "properties": {
+    "@context": {
+      "anyOf": [
+        {
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "@context",
+      "description": "JSON-LD context mapping PRX terms to Schema.org and W3C PROV-O URIs."
+    },
+    "@type": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "@type",
+      "description": "JSON-LD type. Typically 'prov:Entity' for a PRX bundle."
+    },
     "$schema": {
       "anyOf": [
         {
