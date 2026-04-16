@@ -1,6 +1,6 @@
 [project]
 name = "prx-spec"
-version = "0.1.0"
+version = "0.2.0"
 description = "Parallect Research eXchange (.prx) format specification and bundle library"
 readme = "README.md"
 license = "MIT"

@@ -8,7 +8,7 @@ from pydantic import ValidationError
 from prx_spec.models.attestation_models import Attestation, Signer, Subject
 from prx_spec.models.evidence import ClaimRelation, EvidenceCluster, EvidenceEdge, EvidenceGraph
 from prx_spec.models.history import ContinuationEntry
-from prx_spec.models.manifest import Manifest, Producer
+from prx_spec.models.manifest import Manifest, Producer, ProviderBreakdown
 from prx_spec.models.provider import Citation, ProviderMeta, TokenUsage
 from prx_spec.models.sources import Source, SourcesRegistry
 from prx_spec.models.synthesis import BasicClaim, ClaimsFile, EnhancedClaim, FollowOn
@@ -163,6 +163,90 @@ class TestManifest:
         })
         assert m.context == {"schema": "https://schema.org/"}
         assert m.type_ == "prov:Entity"
+
+    def test_default_spec_version_is_1_1(self):
+        m = Manifest(
+            id="prx_a1b2c3d4",
+            query="Test",
+            created_at=datetime(2026, 4, 16, tzinfo=timezone.utc),
+            producer=Producer(name="parallect.ai", version="0.5.0"),
+            providers_used=["perplexity"],
+            has_synthesis=False,
+            has_claims=False,
+            has_sources=False,
+            has_evidence_graph=False,
+            has_follow_ons=False,
+        )
+        assert m.spec_version == "1.1"
+
+    def test_spec_1_1_fields_round_trip(self):
+        m = Manifest.model_validate({
+            "spec_version": "1.1",
+            "id": "prx_a1b2c3d4",
+            "query": "Test",
+            "created_at": "2026-04-16T10:00:00Z",
+            "producer": {"name": "parallect.ai", "version": "0.5.0"},
+            "parallect_version": "0.5.0",
+            "providers_used": ["perplexity", "openai"],
+            "provider_breakdown": [
+                {"provider": "perplexity", "status": "completed", "duration_seconds": 12.3, "cost_usd": 0.04},
+                {"provider": "openai", "status": "completed", "duration_seconds": 8.1, "cost_usd": 0.02},
+            ],
+            "tier": "XL",
+            "budget_tier": "max",
+            "research_mode": "methodical",
+            "synthesis_mode": "standard",
+            "collection_id": "col_9f2a",
+            "collection_slug": "ai-safety-reports",
+            "has_synthesis": True,
+            "has_claims": True,
+            "has_sources": True,
+            "has_evidence_graph": True,
+            "has_follow_ons": False,
+            "total_cost_usd": 0.06,
+        })
+        assert m.tier == "XL"
+        assert m.collection_slug == "ai-safety-reports"
+        assert len(m.provider_breakdown) == 2
+        assert m.provider_breakdown[0].provider == "perplexity"
+        assert m.provider_breakdown[0].cost_usd == 0.04
+        # Round-trip preserves fields
+        dumped = m.model_dump(exclude_none=True)
+        assert dumped["collection_id"] == "col_9f2a"
+        assert dumped["provider_breakdown"][1]["provider"] == "openai"
+        m2 = Manifest.model_validate(dumped)
+        assert m2 == m
+
+    def test_spec_1_0_bundle_still_parses(self):
+        """Old 1.0 bundles without new fields must continue to parse."""
+        m = Manifest.model_validate({
+            "spec_version": "1.0",
+            "id": "prx_a1b2c3d4",
+            "query": "Test",
+            "created_at": "2026-03-29T10:00:00Z",
+            "producer": {"name": "prx-cli", "version": "0.1.0"},
+            "providers_used": ["perplexity"],
+            "has_synthesis": False,
+            "has_claims": False,
+            "has_sources": False,
+            "has_evidence_graph": False,
+            "has_follow_ons": False,
+        })
+        assert m.spec_version == "1.0"
+        assert m.tier is None
+        assert m.collection_id is None
+        assert m.provider_breakdown == []
+
+
+class TestProviderBreakdown:
+    def test_minimal(self):
+        pb = ProviderBreakdown(provider="perplexity")
+        assert pb.status is None
+        assert pb.cost_usd is None
+
+    def test_full(self):
+        pb = ProviderBreakdown(provider="openai", status="completed", duration_seconds=5.5, cost_usd=0.01)
+        assert pb.duration_seconds == 5.5
 
 
 class TestProviderModels:

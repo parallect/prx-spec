@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0 (2026-04-16)
+
+Manifest schema 1.1 — aligns Python spec with fields that `parallect.ai` has been emitting since the commercial tier/budget rollout.
+
+- Manifest: new optional fields `tier`, `budget_tier`, `research_mode`, `synthesis_mode`, `parallect_version`
+- Manifest: new optional fields `collection_id`, `collection_slug` — preserves prxhub collection association through bundle round-trip
+- Manifest: new `provider_breakdown: list[ProviderBreakdown]` — per-provider status, duration, and cost
+- New `ProviderBreakdown` model exported from `prx_spec.models`
+- Default `spec_version` bumped to `"1.1"` (older 1.0 bundles still parse — all new fields are optional)
+
 ## 0.1.0 (2026-04-01)
 
 Initial open source release.

@@ -19,14 +19,66 @@
       ],
       "title": "Producer",
       "type": "object"
+    },
+    "ProviderBreakdown": {
+      "additionalProperties": true,
+      "description": "Per-provider execution summary captured at bundle time.",
+      "properties": {
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Status"
+        },
+        "duration_seconds": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duration Seconds"
+        },
+        "cost_usd": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cost Usd"
+        }
+      },
+      "required": [
+        "provider"
+      ],
+      "title": "ProviderBreakdown",
+      "type": "object"
     }
   },
   "additionalProperties": true,
-  "description": "manifest.json — declares what the bundle contains and how it was produced.\n\nPROV-O Mapping:\n- Manifest (bundle) = prov:Entity\n- producer = prov:wasAttributedTo (SoftwareAgent)\n- created_at = prov:generatedAtTime\n- parent_bundle_id = prov:wasDerivedFrom\n- Research run = prov:Activity\n- AI providers = prov:SoftwareAgent",
+  "description": "manifest.json — declares what the bundle contains and how it was produced.",
   "properties": {
     "@context": {
       "anyOf": [
         {
+          "additionalProperties": true,
           "type": "object"
         },
         {
@@ -34,8 +86,7 @@
         }
       ],
       "default": null,
-      "title": "@context",
-      "description": "JSON-LD context mapping PRX terms to Schema.org and W3C PROV-O URIs."
+      "title": "@Context"
     },
     "@type": {
       "anyOf": [
@@ -47,8 +98,7 @@
         }
       ],
       "default": null,
-      "title": "@type",
-      "description": "JSON-LD type. Typically 'prov:Entity' for a PRX bundle."
+      "title": "@Type"
     },
     "$schema": {
       "anyOf": [
@@ -63,7 +113,7 @@
       "title": "$Schema"
     },
     "spec_version": {
-      "default": "1.0",
+      "default": "1.1",
       "title": "Spec Version",
       "type": "string"
     },
@@ -97,12 +147,31 @@
     "producer": {
       "$ref": "#/$defs/Producer"
     },
+    "parallect_version": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Parallect Version"
+    },
     "providers_used": {
       "items": {
         "type": "string"
       },
       "minItems": 1,
       "title": "Providers Used",
+      "type": "array"
+    },
+    "provider_breakdown": {
+      "items": {
+        "$ref": "#/$defs/ProviderBreakdown"
+      },
+      "title": "Provider Breakdown",
       "type": "array"
     },
     "has_synthesis": {
@@ -158,6 +227,78 @@
       ],
       "default": null,
       "title": "Total Duration Seconds"
+    },
+    "tier": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tier"
+    },
+    "budget_tier": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Budget Tier"
+    },
+    "research_mode": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Research Mode"
+    },
+    "synthesis_mode": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Synthesis Mode"
+    },
+    "collection_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Collection Id"
+    },
+    "collection_slug": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Collection Slug"
     },
     "enhanced_by": {
       "anyOf": [

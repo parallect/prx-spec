@@ -17,7 +17,7 @@ from prx_spec.bundle.validator import ValidationResult, validate_archive, valida
 from prx_spec.disagreement import DisagreementResult, compute_disagreement
 from prx_spec.merge import apply_merge, merge_bundles
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "BundleData",
