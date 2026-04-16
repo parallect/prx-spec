@@ -1,32 +1,41 @@
 # prx-spec
 
-Reference implementation of the [.prx file format](https://github.com/parallect/prx-spec) -- the open standard for packaging multi-provider AI research into portable, verifiable bundles.
+[![PyPI version](https://img.shields.io/pypi/v/prx-spec.svg)](https://pypi.org/project/prx-spec/)
+[![Python](https://img.shields.io/pypi/pyversions/prx-spec.svg)](https://pypi.org/project/prx-spec/)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/parallect/prx-spec/actions/workflows/ci.yml/badge.svg)](https://github.com/parallect/prx-spec/actions/workflows/ci.yml)
 
-A `.prx` file is a gzipped tar archive containing markdown reports, structured claims with typed categories, source registries, evidence graphs with claim relations, W3C PROV-O provenance, and JWS cryptographic attestations. Think of it as a "research paper in a zip file" that any tool can read, write, and verify.
+**Reference implementation of the `.prx` file format — the open standard for packaging multi-provider AI research into portable, verifiable bundles.**
 
-## What's in a .prx bundle?
+A `.prx` file is a gzipped tar archive containing markdown reports, structured claims with typed categories, source registries, evidence graphs, W3C PROV-O provenance, and Ed25519 cryptographic attestations. Think of it as "a research paper in a zip file" that any tool can read, write, and verify.
+
+Every file inside a bundle is human-readable text or JSON. You can `tar -xzf` a `.prx` and read it in any text editor.
+
+## What's in a bundle
 
 ```
 prx_a1b2c3d4/
-  manifest.json             # JSON-LD envelope (@context, @type: prov:Entity), content flags
-  manifest.jws              # Ed25519 JWS compact signature of manifest hash
-  public-key.jwk            # Ed25519 public key (JWK) for standalone verification
-  query.md                  # The original research question
+  manifest.json          # JSON-LD envelope (@context, @type: prov:Entity), content flags
+  query.md               # The original research question
   providers/
     perplexity/
-      report.md             # Full report from provider
-      meta.json             # Cost, tokens, response_hash, raw_response_size, received_at
+      report.md          # Full provider report
+      meta.json          # Cost, tokens, response_hash, raw_response_size
     gemini/report.md
     openai/report.md
   synthesis/
-    report.md               # Unified synthesis across all providers
-    claims.json             # Extracted claims with claim_type and provider agreement
-  sources/registry.json     # Deduplicated, quality-scored sources
-  evidence/                 # Claim-source graph + claim_relations (enhanced)
-  provenance/graph.jsonld   # W3C PROV-O provenance graph
+    report.md            # Unified synthesis across providers
+    claims.json          # Extracted claims with claim_type + provider attribution
+  sources/
+    registry.json        # Deduplicated, quality-scored sources
+  evidence/
+    graph.json           # Claim-source graph
+    claim_relations.json # Claim-to-claim relations (supports / contradicts / refines)
+  provenance/
+    graph.jsonld         # W3C PROV-O provenance graph
+  attestations/
+    <subject>.json       # Optional per-file Ed25519 signatures
 ```
-
-Every file is human-readable text or JSON. You can untar a `.prx` and read it in any text editor.
 
 ## Install
 
@@ -68,17 +77,9 @@ from prx_spec import BundleData, ProviderData, write_bundle
 from prx_spec.models import Manifest, Producer
 
 manifest = Manifest(
-    context={
-        "@vocab": "https://prx-spec.parallect.ai/context/v1#",
-        "prov": "http://www.w3.org/ns/prov#",
-        "schema": "https://schema.org/",
-        "prx": "https://prx-spec.parallect.ai/ns/",
-    },
-    type="prov:Entity",
-    spec_version="1.0",
     id="prx_a1b2c3d4",
     query="What are the tradeoffs of consensus algorithms?",
-    created_at="2026-03-29T10:30:00Z",
+    created_at="2026-04-16T10:30:00Z",
     producer=Producer(name="my-tool", version="0.1.0"),
     providers_used=["perplexity", "gemini"],
     has_synthesis=False,
@@ -86,7 +87,6 @@ manifest = Manifest(
     has_sources=False,
     has_evidence_graph=False,
     has_follow_ons=False,
-    has_attestations=False,
 )
 
 bundle = BundleData(
@@ -105,9 +105,9 @@ write_bundle(bundle, "research.prx")
 
 Three validation levels:
 
-- **L0 (structural):** Valid archive, required files present
-- **L1 (manifest conformance):** Providers listed in manifest match directories
-- **L2 (cross-reference):** Claims reference real providers, sources are consistent
+- **L0 (structural)** — valid archive, required files present
+- **L1 (manifest conformance)** — providers listed in manifest match directories on disk
+- **L2 (cross-reference)** — claims reference real providers, sources are internally consistent
 
 ```python
 from prx_spec import validate_archive, validate_bundle
@@ -118,41 +118,51 @@ result = validate_archive("research.prx")
 # Or validate an in-memory bundle
 result = validate_bundle(bundle)
 
-print(result.valid)  # True if all levels pass
+print(result.valid)
 for level in result.levels:
-    print(f"L{level.level}: {'pass' if level.passed else 'fail'}")
+    status = "pass" if level.passed else "fail"
+    print(f"L{level.level}: {status}")
     for error in level.errors:
         print(f"  error: {error}")
 ```
 
-### Sign and verify bundles
+### Sign and verify attestations
 
-Ed25519 JWS signing for provenance. The primary attestation model uses `manifest.jws` (JWS compact serialization of the manifest SHA-256) and `public-key.jwk` (bundled public key for standalone verification).
+Ed25519 signatures for bundle provenance. Each attestation covers a specific subject (a manifest hash, a provider report hash, etc.) and carries a signer identity.
 
 ```python
-from prx_spec import generate_keypair, sign_bundle_jws, verify_bundle_jws
-from prx_spec import sign_attestation, verify_attestation  # legacy per-file model
+from prx_spec import generate_keypair, sign_attestation, verify_attestation
 from prx_spec.models import Attestation, Signer, Subject
 
 # Generate a signing keypair (once)
-keypair = generate_keypair()
-print(keypair.key_id)  # prx_pub_a1b2c3d4e5f6...
+signing_key, verify_key, key_id = generate_keypair()
+print(key_id)  # prx_pub_a1b2c3d4e5f6...
 
-# Sign a bundle via JWS (primary model)
-jws_string = sign_bundle_jws(manifest_json="...", signing_key=keypair.private_key)
-public_jwk = keypair.export_public_jwk()  # JWK dict without private material
-
-# Verify JWS
-is_valid = verify_bundle_jws(jws_string, manifest_json="...", public_jwk=public_jwk)
-
-# Legacy per-file attestation (backward-compatible)
+# Build an attestation over a file's SHA-256 hash
 attestation = Attestation(
     type="bundle",
-    signer=Signer(type="researcher", key_id=keypair.key_id),
+    signer=Signer(type="researcher", key_id=key_id),
     subject=Subject(file="manifest.json", sha256="abc123..."),
 )
-signed = sign_attestation(attestation, keypair.private_key)
-is_valid = verify_attestation(signed, keypair.public_key)
+
+signed = sign_attestation(attestation, signing_key)
+assert verify_attestation(signed, verify_key) is True
+```
+
+See [`docs/best-practices.md`](docs/best-practices.md) for the full attestation model, including response-hash chain-of-custody recommendations.
+
+### Merge and disagreement
+
+Two bundles answering the same query can be merged. Providers, claims, sources, and evidence are deduplicated; claim-level conflicts are surfaced.
+
+```python
+from prx_spec import merge_bundles, compute_disagreement
+
+merged, stats = merge_bundles([bundle_a, bundle_b])
+disagreement = compute_disagreement(merged)
+
+print(f"Providers agreeing: {disagreement.consensus_count}")
+print(f"Providers conflicting: {disagreement.conflict_count}")
 ```
 
 ## Pydantic models
@@ -161,16 +171,14 @@ All format structures are Pydantic v2 models with full type annotations. Use the
 
 ```python
 from prx_spec.models import (
-    Manifest,
-    Citation,
-    ProviderMeta,
-    BasicClaim,
-    EnhancedClaim,
-    ClaimsFile,
-    Source,
-    SourcesRegistry,
-    EvidenceGraph,
-    Attestation,
+    Manifest, Producer, ProviderBreakdown,
+    Citation, ProviderMeta, TokenUsage,
+    BasicClaim, EnhancedClaim, ClaimsFile, FollowOn,
+    Source, SourcesRegistry,
+    EvidenceCluster, EvidenceClusters, EvidenceEdge, EvidenceGraph,
+    Attestation, Signer, Subject,
+    ContinuationEntry, Continuations,
+    MergeConflict, MergeResult, MergeStats,
 )
 ```
 
@@ -178,7 +186,7 @@ Every model accepts `x-` prefixed extension keys via `model_config = ConfigDict(
 
 ## JSON Schemas
 
-Pre-exported JSON Schemas live in `schemas/v1/` for use with non-Python tools:
+Pre-exported JSON Schemas live in `schemas/v1/` for non-Python tools:
 
 ```
 schemas/v1/
@@ -186,30 +194,31 @@ schemas/v1/
   citations.json
   provider-meta.json
   claims.json
+  claim-relations.json
   follow-ons.json
   sources-registry.json
   evidence-graph.json
   evidence-clusters.json
   continuations.json
-  provenance-graph.jsonld
-  public-key.jwk
+  attestation.json
+  context.jsonld        # JSON-LD context for the @vocab/prov/schema/prx namespaces
 ```
 
-Regenerate them:
+Regenerate them from the Pydantic models:
 
 ```python
 from prx_spec.schemas import export_schemas
-export_schemas("schemas/v1")
+export_schemas()
 ```
 
-## Best Practices
+## Best practices
 
-See [docs/best-practices.md](docs/best-practices.md) for recommended implementation practices, including:
+See [`docs/best-practices.md`](docs/best-practices.md) for recommended implementation patterns, including:
 
-- **Response Hashing** — Hash raw provider responses at receipt time (SHA-256) and record them in `input_report_hashes`. Since no AI provider signs text responses today, this is the strongest practical measure for establishing chain of custody over provider outputs.
-- **Claim Type Classification** — Use the standardized taxonomy from `prx_spec.claim_types` for consistent claim categorization.
-- **Provenance Graphs** — Include W3C PROV-O provenance graphs for full research lineage.
-- **Attestation Signing** — Sign bundle-level attestations with Ed25519 for verifiable provenance.
+- **Response hashing** — hash raw provider responses at receipt time (SHA-256) and record them in `input_report_hashes`. Since no AI provider signs text responses today, this is the strongest practical measure for establishing chain of custody.
+- **Claim type classification** — use the standardized taxonomy from `prx_spec.claim_types` for consistent claim categorization.
+- **Provenance graphs** — include W3C PROV-O provenance graphs for full research lineage.
+- **Attestation signing** — sign bundle attestations with Ed25519 for verifiable provenance.
 
 ## Development
 
@@ -221,6 +230,14 @@ uv run pytest
 uv run ruff check .
 ```
 
+## Contributing
+
+Contributions welcome — bug reports, spec feedback, and implementations in other languages are all appreciated. For security reports, email `security@parallect.ai`.
+
 ## License
 
-MIT
+MIT — see [LICENSE](LICENSE).
+
+---
+
+Built by [SecureCoders](https://securecoders.com). The primary reference producer of `.prx` bundles is [`parallect`](https://github.com/parallect/parallect), our open-source multi-provider research CLI. A hosted managed version is available at [parallect.ai](https://parallect.ai).
