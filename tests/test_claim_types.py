@@ -1,6 +1,5 @@
 """Tests for claim type taxonomy — vocabulary, descriptions, and classification."""
 
-import pytest
 
 from prx_spec.claim_types import (
     CLAIM_TYPE_DESCRIPTIONS,

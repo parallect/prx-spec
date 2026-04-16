@@ -1,6 +1,5 @@
 """Tests for disagreement scoring module."""
 
-import pytest
 
 from prx_spec.bundle.data import BundleData
 from prx_spec.disagreement import DisagreementResult, compute_disagreement

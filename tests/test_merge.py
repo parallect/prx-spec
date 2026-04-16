@@ -11,7 +11,6 @@ from prx_spec.merge import apply_merge, merge_bundles
 from prx_spec.models.evidence import EvidenceEdge, EvidenceGraph
 from prx_spec.models.manifest import Manifest, Producer
 from prx_spec.models.merge import MergeConflict, MergeResult, MergeStats
-from prx_spec.models.provider import ProviderMeta
 from prx_spec.models.sources import Source, SourcesRegistry
 from prx_spec.models.synthesis import BasicClaim, ClaimsFile, EnhancedClaim
 

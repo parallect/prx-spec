@@ -7,7 +7,6 @@ import warnings
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from prx_spec.claim_types import (
-    CLAIM_TYPE_DESCRIPTIONS,
     RECOMMENDED_CLAIM_TYPES,
 )
 
@@ -32,7 +31,7 @@ class BasicClaim(BaseModel):
     )
 
     @model_validator(mode="after")
-    def _warn_unknown_claim_type(self) -> "BasicClaim":
+    def _warn_unknown_claim_type(self) -> BasicClaim:
         ct = self.claim_type
         if ct is not None and ct not in RECOMMENDED_CLAIM_TYPES and not ct.startswith("x-"):
             warnings.warn(

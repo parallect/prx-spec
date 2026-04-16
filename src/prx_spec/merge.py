@@ -11,7 +11,6 @@ from prx_spec.models.merge import MergeConflict, MergeResult, MergeStats
 from prx_spec.models.sources import Source, SourcesRegistry
 from prx_spec.models.synthesis import BasicClaim, ClaimsFile, EnhancedClaim
 
-
 # ---------------------------------------------------------------------------
 # Internal helpers
 # ---------------------------------------------------------------------------
