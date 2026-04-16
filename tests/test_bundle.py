@@ -10,6 +10,7 @@ import pytest
 
 from prx_spec.bundle import BundleData, read_bundle, write_bundle
 from prx_spec.errors import BundleReadError
+from prx_spec.models.evidence import ClaimRelation, EvidenceEdge, EvidenceGraph
 
 
 class TestRoundTrip:
@@ -126,6 +127,134 @@ class TestReaderErrors:
             pass
         with pytest.raises(BundleReadError, match="empty"):
             read_bundle(archive)
+
+
+class TestClaimRelationsRoundTrip:
+    def test_bundle_with_claim_relations_round_trip(
+        self, minimal_bundle: BundleData, tmp_path: Path
+    ):
+        minimal_bundle.evidence_graph = EvidenceGraph(
+            version="1.0",
+            evidence=[
+                EvidenceEdge(
+                    id="ev_001", claim_id="c1", source_id="s1", relation="supports"
+                ),
+            ],
+            claim_relations=[
+                ClaimRelation(
+                    id="cr_001",
+                    source_claim_id="c1",
+                    target_claim_id="c2",
+                    relation_type="contradicts",
+                    confidence=0.85,
+                ),
+                ClaimRelation(
+                    id="cr_002",
+                    source_claim_id="c2",
+                    target_claim_id="c3",
+                    relation_type="extends",
+                ),
+            ],
+            has_claim_relations=True,
+        )
+
+        out = tmp_path / "with_claim_relations.prx"
+        write_bundle(minimal_bundle, out)
+        loaded = read_bundle(out)
+
+        assert loaded.evidence_graph is not None
+        assert len(loaded.evidence_graph.evidence) == 1
+        assert len(loaded.evidence_graph.claim_relations) == 2
+        assert loaded.evidence_graph.has_claim_relations is True
+
+        cr1 = loaded.evidence_graph.claim_relations[0]
+        assert cr1.id == "cr_001"
+        assert cr1.source_claim_id == "c1"
+        assert cr1.target_claim_id == "c2"
+        assert cr1.relation_type == "contradicts"
+        assert cr1.confidence == 0.85
+
+    def test_bundle_without_claim_relations_backward_compat(
+        self, full_bundle: BundleData, tmp_path: Path
+    ):
+        """Existing bundles without claim_relations still round-trip fine."""
+        out = tmp_path / "no_claim_relations.prx"
+        write_bundle(full_bundle, out)
+        loaded = read_bundle(out)
+
+        assert loaded.evidence_graph is not None
+        assert loaded.evidence_graph.claim_relations == []
+        assert loaded.evidence_graph.has_claim_relations is False
+
+
+class TestProvenanceRoundTrip:
+    def test_bundle_includes_provenance_graph(self, minimal_bundle: BundleData, tmp_path: Path):
+        out = tmp_path / "with_prov.prx"
+        write_bundle(minimal_bundle, out)
+        loaded = read_bundle(out)
+
+        # Writer should auto-generate provenance graph
+        assert loaded.provenance_graph is not None
+        assert "@context" in loaded.provenance_graph
+        assert "@graph" in loaded.provenance_graph
+
+        # Manifest should have @context and @type injected
+        assert loaded.manifest.context is not None
+        assert loaded.manifest.type_ == "prov:Entity"
+
+    def test_bundle_provenance_graph_has_entity(self, minimal_bundle: BundleData, tmp_path: Path):
+        out = tmp_path / "prov_entity.prx"
+        write_bundle(minimal_bundle, out)
+        loaded = read_bundle(out)
+
+        entities = [
+            n for n in loaded.provenance_graph["@graph"]
+            if n.get("@type") == "prov:Entity"
+        ]
+        assert len(entities) == 1
+        assert entities[0]["@id"] == f"prx:{minimal_bundle.manifest.id}"
+
+    def test_bundle_without_provenance_reads_fine(self, tmp_path: Path):
+        """A manually constructed archive without provenance/ still reads."""
+        import io
+        import tarfile
+
+        archive = tmp_path / "no_prov.prx"
+        manifest_data = {
+            "spec_version": "1.0",
+            "id": "prx_a1b2c3d4",
+            "query": "Test",
+            "created_at": "2026-03-29T10:00:00Z",
+            "producer": {"name": "test", "version": "0.1.0"},
+            "providers_used": ["perplexity"],
+            "has_synthesis": False,
+            "has_claims": False,
+            "has_sources": False,
+            "has_evidence_graph": False,
+            "has_follow_ons": False,
+        }
+        with tarfile.open(archive, "w:gz") as tar:
+            # manifest.json
+            mdata = json.dumps(manifest_data).encode()
+            info = tarfile.TarInfo(name="prx_a1b2c3d4/manifest.json")
+            info.size = len(mdata)
+            tar.addfile(info, io.BytesIO(mdata))
+
+            # query.md
+            qdata = b"# Query\nTest\n"
+            info = tarfile.TarInfo(name="prx_a1b2c3d4/query.md")
+            info.size = len(qdata)
+            tar.addfile(info, io.BytesIO(qdata))
+
+            # provider report
+            rdata = b"# Report\nContent\n"
+            info = tarfile.TarInfo(name="prx_a1b2c3d4/providers/perplexity/report.md")
+            info.size = len(rdata)
+            tar.addfile(info, io.BytesIO(rdata))
+
+        loaded = read_bundle(archive)
+        assert loaded.manifest.id == "prx_a1b2c3d4"
+        assert loaded.provenance_graph is None
 
 
 class TestPlugins:

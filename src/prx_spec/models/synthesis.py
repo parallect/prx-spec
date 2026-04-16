@@ -2,7 +2,14 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict, Field
+import warnings
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from prx_spec.claim_types import (
+    CLAIM_TYPE_DESCRIPTIONS,
+    RECOMMENDED_CLAIM_TYPES,
+)
 
 
 class BasicClaim(BaseModel):
@@ -15,6 +22,26 @@ class BasicClaim(BaseModel):
     providers_supporting: list[str] = Field(default_factory=list)
     providers_contradicting: list[str] = Field(default_factory=list)
     category: str | None = None
+    claim_type: str | None = Field(
+        None,
+        description=(
+            "Recommended claim type from the PRX taxonomy. "
+            "Standard types: " + ", ".join(RECOMMENDED_CLAIM_TYPES) + ". "
+            "Custom types should use the 'x-' prefix (e.g. 'x-anecdote')."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _warn_unknown_claim_type(self) -> "BasicClaim":
+        ct = self.claim_type
+        if ct is not None and ct not in RECOMMENDED_CLAIM_TYPES and not ct.startswith("x-"):
+            warnings.warn(
+                f"Unknown claim_type {ct!r}. Consider using one of the recommended types "
+                f"({', '.join(RECOMMENDED_CLAIM_TYPES)}) or a custom 'x-' prefixed type.",
+                UserWarning,
+                stacklevel=2,
+            )
+        return self
 
 
 class EnhancedClaim(BasicClaim):

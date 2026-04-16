@@ -6,7 +6,7 @@ import pytest
 from pydantic import ValidationError
 
 from prx_spec.models.attestation_models import Attestation, Signer, Subject
-from prx_spec.models.evidence import EvidenceCluster, EvidenceEdge
+from prx_spec.models.evidence import ClaimRelation, EvidenceCluster, EvidenceEdge, EvidenceGraph
 from prx_spec.models.history import ContinuationEntry
 from prx_spec.models.manifest import Manifest, Producer
 from prx_spec.models.provider import Citation, ProviderMeta, TokenUsage
@@ -101,6 +101,69 @@ class TestManifest:
         m2 = Manifest.model_validate_json(json_str)
         assert m2 == m
 
+    def test_manifest_with_jsonld_context(self):
+        from prx_spec.provenance import PRX_JSONLD_CONTEXT
+
+        m = Manifest(
+            spec_version="1.0",
+            id="prx_a1b2c3d4",
+            query="Test",
+            created_at=datetime(2026, 3, 29, tzinfo=timezone.utc),
+            producer=Producer(name="test", version="0.1.0"),
+            providers_used=["perplexity"],
+            has_synthesis=False,
+            has_claims=False,
+            has_sources=False,
+            has_evidence_graph=False,
+            has_follow_ons=False,
+            context=PRX_JSONLD_CONTEXT,
+            type_="prov:Entity",
+        )
+        assert m.context == PRX_JSONLD_CONTEXT
+        assert m.type_ == "prov:Entity"
+        # Verify alias serialization
+        dumped = m.model_dump(by_alias=True, exclude_none=True)
+        assert "@context" in dumped
+        assert "@type" in dumped
+        assert dumped["@type"] == "prov:Entity"
+
+    def test_manifest_without_context_backward_compat(self):
+        m = Manifest.model_validate({
+            "spec_version": "1.0",
+            "id": "prx_a1b2c3d4",
+            "query": "Test",
+            "created_at": "2026-03-29T10:00:00Z",
+            "producer": {"name": "test", "version": "0.1.0"},
+            "providers_used": ["perplexity"],
+            "has_synthesis": False,
+            "has_claims": False,
+            "has_sources": False,
+            "has_evidence_graph": False,
+            "has_follow_ons": False,
+        })
+        assert m.context is None
+        assert m.type_ is None
+
+    def test_manifest_with_at_context_alias(self):
+        """Test that @context and @type work via their JSON alias names."""
+        m = Manifest.model_validate({
+            "@context": {"schema": "https://schema.org/"},
+            "@type": "prov:Entity",
+            "spec_version": "1.0",
+            "id": "prx_a1b2c3d4",
+            "query": "Test",
+            "created_at": "2026-03-29T10:00:00Z",
+            "producer": {"name": "test", "version": "0.1.0"},
+            "providers_used": ["perplexity"],
+            "has_synthesis": False,
+            "has_claims": False,
+            "has_sources": False,
+            "has_evidence_graph": False,
+            "has_follow_ons": False,
+        })
+        assert m.context == {"schema": "https://schema.org/"}
+        assert m.type_ == "prov:Entity"
+
 
 class TestProviderModels:
     def test_citation(self):
@@ -125,6 +188,24 @@ class TestSynthesisModels:
     def test_basic_claim(self):
         c = BasicClaim(id="claim_001", content="Test claim")
         assert c.providers_supporting == []
+        assert c.category is None
+        assert c.claim_type is None
+
+    def test_basic_claim_with_standard_claim_type(self):
+        c = BasicClaim(id="claim_001", content="Test claim", claim_type="quantitative_finding")
+        assert c.claim_type == "quantitative_finding"
+
+    def test_basic_claim_with_extension_claim_type(self):
+        c = BasicClaim(id="claim_001", content="Test claim", claim_type="x-anecdote")
+        assert c.claim_type == "x-anecdote"
+
+    def test_basic_claim_with_unknown_claim_type_warns(self):
+        with pytest.warns(UserWarning, match="Unknown claim_type"):
+            BasicClaim(id="claim_001", content="Test claim", claim_type="not_a_real_type")
+
+    def test_basic_claim_without_claim_type_backward_compat(self):
+        c = BasicClaim.model_validate({"id": "claim_001", "content": "Test claim"})
+        assert c.claim_type is None
         assert c.category is None
 
     def test_enhanced_claim_extends_basic(self):
@@ -194,6 +275,120 @@ class TestEvidenceModels:
     def test_cluster(self):
         c = EvidenceCluster(id="cl1", label="Topic A", claim_ids=["c1", "c2"])
         assert len(c.claim_ids) == 2
+
+    def test_claim_relation_all_types(self):
+        for rel_type in (
+            "supports", "contradicts", "extends", "supersedes",
+            "qualifies", "retracts", "same_as", "mentions",
+        ):
+            cr = ClaimRelation(
+                id=f"cr_{rel_type}",
+                source_claim_id="c1",
+                target_claim_id="c2",
+                relation_type=rel_type,
+            )
+            assert cr.relation_type == rel_type
+            assert cr.confidence is None
+            assert cr.metadata is None
+
+    def test_claim_relation_with_confidence_and_metadata(self):
+        cr = ClaimRelation(
+            id="cr1",
+            source_claim_id="c1",
+            target_claim_id="c2",
+            relation_type="supports",
+            confidence=0.95,
+            metadata={"reason": "direct citation"},
+        )
+        assert cr.confidence == 0.95
+        assert cr.metadata == {"reason": "direct citation"}
+
+    def test_claim_relation_confidence_bounds(self):
+        with pytest.raises(ValidationError):
+            ClaimRelation(
+                id="cr1", source_claim_id="c1", target_claim_id="c2",
+                relation_type="supports", confidence=1.5,
+            )
+        with pytest.raises(ValidationError):
+            ClaimRelation(
+                id="cr1", source_claim_id="c1", target_claim_id="c2",
+                relation_type="supports", confidence=-0.1,
+            )
+
+    def test_claim_relation_invalid_type_rejected(self):
+        with pytest.raises(ValidationError):
+            ClaimRelation(
+                id="cr1", source_claim_id="c1", target_claim_id="c2",
+                relation_type="invalid_relation",
+            )
+
+    def test_claim_relation_extra_fields_preserved(self):
+        cr = ClaimRelation.model_validate({
+            "id": "cr1",
+            "source_claim_id": "c1",
+            "target_claim_id": "c2",
+            "relation_type": "extends",
+            "x-custom": "extra",
+        })
+        dumped = cr.model_dump()
+        assert dumped["x-custom"] == "extra"
+
+    def test_evidence_graph_with_claim_relations(self):
+        graph = EvidenceGraph(
+            evidence=[
+                EvidenceEdge(id="e1", claim_id="c1", source_id="s1", relation="supports"),
+            ],
+            claim_relations=[
+                ClaimRelation(
+                    id="cr1", source_claim_id="c1", target_claim_id="c2",
+                    relation_type="contradicts", confidence=0.8,
+                ),
+                ClaimRelation(
+                    id="cr2", source_claim_id="c2", target_claim_id="c3",
+                    relation_type="extends",
+                ),
+            ],
+            has_claim_relations=True,
+        )
+        assert len(graph.evidence) == 1
+        assert len(graph.claim_relations) == 2
+        assert graph.has_claim_relations is True
+
+    def test_evidence_graph_without_claim_relations_backward_compat(self):
+        graph = EvidenceGraph(
+            evidence=[
+                EvidenceEdge(id="e1", claim_id="c1", source_id="s1", relation="supports"),
+            ],
+        )
+        assert graph.claim_relations == []
+        assert graph.has_claim_relations is False
+
+    def test_evidence_graph_from_dict_without_claim_relations(self):
+        graph = EvidenceGraph.model_validate({
+            "version": "1.0",
+            "evidence": [
+                {"id": "e1", "claim_id": "c1", "source_id": "s1", "relation": "supports"},
+            ],
+        })
+        assert graph.claim_relations == []
+        assert graph.has_claim_relations is False
+
+    def test_evidence_graph_json_round_trip_with_claim_relations(self):
+        graph = EvidenceGraph(
+            evidence=[
+                EvidenceEdge(id="e1", claim_id="c1", source_id="s1", relation="supports"),
+            ],
+            claim_relations=[
+                ClaimRelation(
+                    id="cr1", source_claim_id="c1", target_claim_id="c2",
+                    relation_type="same_as", confidence=0.99,
+                ),
+            ],
+            has_claim_relations=True,
+        )
+        json_str = graph.model_dump_json()
+        graph2 = EvidenceGraph.model_validate_json(json_str)
+        assert graph2 == graph
 
 
 class TestHistoryModels:

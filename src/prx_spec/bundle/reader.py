@@ -159,6 +159,9 @@ def _parse_files(files: dict[str, bytes]) -> BundleData:
                 sha, fpath = line.split("  ", 1)
                 checksums[fpath] = sha
 
+    # Provenance graph (optional)
+    provenance_data = _read_json(files, "provenance/graph.jsonld")
+
     # Plugins (optional)
     plugin_files: dict[str, bytes] = {}
     for key in sorted(files):
@@ -180,5 +183,6 @@ def _parse_files(files: dict[str, bytes]) -> BundleData:
         continuations=continuations,
         attestations=attestations,
         checksums=checksums,
+        provenance_graph=provenance_data,
         plugins=plugin_files,
     )
