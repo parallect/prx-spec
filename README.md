@@ -5,11 +5,13 @@
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![CI](https://github.com/parallect/prx-spec/actions/workflows/ci.yml/badge.svg)](https://github.com/parallect/prx-spec/actions/workflows/ci.yml)
 
-**Reference implementation of the `.prx` file format — the open standard for packaging multi-provider AI research into portable, verifiable bundles.**
+**Reference implementation of the Portable Research eXchange (`.prx`) format.**
 
-A `.prx` file is a gzipped tar archive containing markdown reports, structured claims with typed categories, source registries, evidence graphs, W3C PROV-O provenance, and Ed25519 cryptographic attestations. Think of it as "a research paper in a zip file" that any tool can read, write, and verify.
+PRX is an open format for packaging AI-generated research so it can be shared, verified, and attributed. A `.prx` file carries the full record of a research run — the question, each provider's report, the synthesized answer, extracted claims with provider attribution, deduplicated sources, and Ed25519 signatures that tie every claim back to the provider that made it and the sources behind it.
 
-Every file inside a bundle is human-readable text or JSON. You can `tar -xzf` a `.prx` and read it in any text editor.
+The goal: research stays sharable — privately within a team or publicly to the world — without losing provenance. Readers don't have to trust the sharer; they can verify what they're reading.
+
+Under the hood it's a gzipped tar archive of human-readable text and JSON. You can `tar -xzf` a `.prx` and read it in any text editor.
 
 ## What's in a bundle
 
