@@ -12,15 +12,25 @@ from typing import Literal
 from prx_spec.bundle.data import BundleData
 from prx_spec.bundle.reader import read_bundle
 from prx_spec.errors import BundleReadError
+from prx_spec.rules import load_rule_pack, run_rules
 
 
 @dataclass
 class LevelResult:
-    """Result for a single validation level."""
+    """Result for a single validation level.
+
+    Three bands:
+      errors  — spec violations that block the level.
+      warnings — spec-legal but likely wrong (unused source, missing
+                 optional-required metadata, etc.).
+      recommendations — best-practice advice (naming, content quality,
+                 optional-but-encouraged fields). Never blocks the level.
+    """
 
     passed: bool = True
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    recommendations: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -216,6 +226,20 @@ def _validate_l1(bundle: BundleData) -> LevelResult:
     if m.has_attestations and not bundle.attestations:
         result.passed = False
         result.errors.append("has_attestations is true but no attestation files found")
+
+    # Rule-pack recommendations. Applied at L1 so the structural L0
+    # checks pass first. Never flips `passed` — warnings and
+    # recommendations are advisory only.
+    pack = load_rule_pack()
+    for hit, band in run_rules(bundle):
+        rule = pack.rules.get(hit.rule_id)
+        if not rule:
+            continue
+        message = hit.format(rule)
+        if band == "warning":
+            result.warnings.append(message)
+        else:
+            result.recommendations.append(message)
 
     return result
 
