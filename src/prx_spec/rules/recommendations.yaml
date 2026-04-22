@@ -1,0 +1,157 @@
+# Rule pack — consumed by prx_spec.bundle.validator AND by prxhub's
+# validate_bundle. Each rule has: id (stable identifier), band (warning |
+# recommendation), category (naming | optional_field | content | coverage |
+# query_specificity), applies_to (descriptive), message (human-readable).
+#
+# IDs are the contract across implementations. prxhub's TS validator and
+# prx_spec's Python validator emit the same IDs for the same conditions so
+# users get identical advice from any surface.
+#
+# The catalog is intentionally metadata-only. Each implementation owns its
+# check logic (see checks.py in Python, lib/validate-rules.ts in prxhub).
+# Bytes may differ; IDs, bands, and messages are the shared source of truth.
+
+version: 1
+
+rules:
+  # ── Naming conventions ────────────────────────────────────────────
+  - id: naming.claim-id-kebab-case
+    band: warning
+    category: naming
+    applies_to: "claim.id"
+    message: >-
+      Claim IDs should be lower-kebab-case ASCII (3-60 chars, letters/digits
+      with hyphens). Non-kebab IDs render poorly in downstream URLs.
+
+  - id: naming.source-id-kebab-case
+    band: warning
+    category: naming
+    applies_to: "source.id"
+    message: >-
+      Source IDs should be lower-kebab-case ASCII (3-60 chars, letters/digits
+      with hyphens). Non-kebab IDs render poorly in downstream URLs.
+
+  # ── Recommended-but-optional fields ───────────────────────────────
+  - id: optional_field.producer-name
+    band: recommendation
+    category: optional_field
+    applies_to: "manifest.producer"
+    message: >-
+      Adding a producer name ("Claude Code 1.x", "parallect-cli 0.2.0")
+      improves attribution in downstream UIs.
+
+  - id: optional_field.source-publisher
+    band: recommendation
+    category: optional_field
+    applies_to: "source.publisher"
+    message: >-
+      Source publisher ("NYT", "Nature", "arXiv") lets consumers weight
+      evidence by outlet reputation. Recommended on every source.
+
+  - id: optional_field.source-accessed-at
+    band: recommendation
+    category: optional_field
+    applies_to: "source.accessed_at"
+    message: >-
+      Recording when a source was accessed makes it possible to distinguish
+      stale vs fresh research during consumer reranking.
+
+  - id: optional_field.source-license
+    band: recommendation
+    category: optional_field
+    applies_to: "source.license"
+    message: >-
+      Source license (SPDX identifier or URL) tells downstream consumers
+      whether quotes can be redistributed.
+
+  - id: optional_field.claim-prose-span
+    band: recommendation
+    category: optional_field
+    applies_to: "claim.prose_span"
+    message: >-
+      `prose_span` anchors a claim to the synthesis text it supports, which
+      lets UIs highlight the relevant paragraph on hover.
+
+  - id: optional_field.bundle-tags
+    band: recommendation
+    category: optional_field
+    applies_to: "manifest.tags"
+    message: >-
+      Tags improve discoverability on prxhub and power topic-based search.
+      2-6 tags per bundle is a good target.
+
+  # ── Content quality ───────────────────────────────────────────────
+  - id: content.synthesis-min-length
+    band: recommendation
+    category: content
+    applies_to: "synthesis"
+    message: >-
+      Synthesis under 400 characters rarely captures enough context for
+      downstream consumers to reason about the research.
+
+  - id: content.evidence-quote-length
+    band: recommendation
+    category: content
+    applies_to: "evidence.quote"
+    message: >-
+      Evidence quotes between 20 and 200 characters balance specificity with
+      fair-use friendliness. Very short quotes lose context; very long ones
+      start to feel like redistribution.
+
+  - id: content.claim-single-assertion
+    band: recommendation
+    category: content
+    applies_to: "claim.text"
+    message: >-
+      A claim should be a single assertion — one sentence, one verb. Compound
+      claims ("X is true AND Y is also true") should be split into two.
+
+  - id: content.source-title-min-length
+    band: recommendation
+    category: content
+    applies_to: "source.title"
+    message: >-
+      Source titles under 8 characters are usually placeholder text.
+
+  # ── Coverage ──────────────────────────────────────────────────────
+  - id: coverage.claim-has-source
+    band: warning
+    category: coverage
+    applies_to: "claim.evidence"
+    message: >-
+      Every claim should reference at least one source. Unsupported claims
+      don't survive consumer reranking.
+
+  - id: coverage.source-referenced
+    band: warning
+    category: coverage
+    applies_to: "source"
+    message: >-
+      Source is registered in the bundle but not referenced by any claim's
+      evidence. Either cite it or remove it.
+
+  - id: coverage.multi-publisher
+    band: recommendation
+    category: coverage
+    applies_to: "manifest"
+    message: >-
+      Bundles with sources from at least two distinct publishers are more
+      robust to single-outlet bias. Recommended for L1+ tiers.
+
+  - id: coverage.synthesis-references-claims
+    band: recommendation
+    category: coverage
+    applies_to: "synthesis"
+    message: >-
+      Synthesis should reference a majority of declared claims (≥50%).
+      Claims that never appear in the synthesis are doing no work.
+
+  # ── Query specificity ─────────────────────────────────────────────
+  - id: query_specificity.word-count
+    band: recommendation
+    category: query_specificity
+    applies_to: "manifest.query"
+    message: >-
+      The original research query is strongest when it's specific — aim for
+      8+ words. Broad queries ("what is X") produce generic bundles that
+      don't rerank well against later, more specific searches.
