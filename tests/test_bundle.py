@@ -2,15 +2,50 @@
 
 from __future__ import annotations
 
+import io
 import json
 import tarfile
 from pathlib import Path
 
 import pytest
 
+import prx_spec.bundle.reader as reader_mod
 from prx_spec.bundle import BundleData, read_bundle, write_bundle
 from prx_spec.errors import BundleReadError
 from prx_spec.models.evidence import ClaimRelation, EvidenceEdge, EvidenceGraph
+
+
+def _write_tar(path: Path, members: list[tuple[str, bytes]]) -> None:
+    with tarfile.open(path, "w:gz") as tar:
+        for name, data in members:
+            info = tarfile.TarInfo(name=name)
+            info.size = len(data)
+            tar.addfile(info, io.BytesIO(data))
+
+
+class TestDecompressionBomb:
+    """A malicious .prx must not be able to exhaust memory (CWE-409/400)."""
+
+    def test_rejects_too_many_members(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(reader_mod, "_MAX_ARCHIVE_MEMBERS", 2)
+        archive = tmp_path / "bomb.prx"
+        _write_tar(archive, [(f"root/f{i}.txt", b"x") for i in range(5)])
+        with pytest.raises(BundleReadError, match="too many members"):
+            read_bundle(archive)
+
+    def test_rejects_oversized_member(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(reader_mod, "_MAX_MEMBER_BYTES", 4)
+        archive = tmp_path / "big.prx"
+        _write_tar(archive, [("root/big.txt", b"hello world")])
+        with pytest.raises(BundleReadError, match="exceeds the size limit"):
+            read_bundle(archive)
+
+    def test_rejects_oversized_total(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(reader_mod, "_MAX_TOTAL_BYTES", 10)
+        archive = tmp_path / "total.prx"
+        _write_tar(archive, [("root/a.txt", b"12345"), ("root/b.txt", b"67890ABCDE")])
+        with pytest.raises(BundleReadError, match="decompressed size exceeds"):
+            read_bundle(archive)
 
 
 class TestRoundTrip:

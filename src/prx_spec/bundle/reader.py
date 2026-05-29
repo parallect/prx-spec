@@ -21,6 +21,12 @@ from prx_spec.models.synthesis import ClaimsFile, FollowOn, SynthesisMeta
 _follow_ons_adapter = TypeAdapter(list[FollowOn])
 _citations_adapter = TypeAdapter(list[Citation])
 
+# Decompression-bomb guards (CWE-409/400): .prx bundles are parsed from
+# untrusted sources, so cap member count and decompressed size before reading.
+_MAX_ARCHIVE_MEMBERS = 10_000
+_MAX_MEMBER_BYTES = 256 * 1024 * 1024  # 256 MB per file
+_MAX_TOTAL_BYTES = 512 * 1024 * 1024  # 512 MB total decompressed
+
 
 def read_bundle(path: Path | str) -> BundleData:
     """Read a .prx archive and return a BundleData.
@@ -35,8 +41,25 @@ def read_bundle(path: Path | str) -> BundleData:
             files: dict[str, bytes] = {}
             root_dir: str | None = None
 
-            for member in tar.getmembers():
+            members = tar.getmembers()
+            if len(members) > _MAX_ARCHIVE_MEMBERS:
+                raise BundleReadError(
+                    f"Archive has too many members ({len(members)} > {_MAX_ARCHIVE_MEMBERS})"
+                )
+            total_bytes = 0
+            for member in members:
                 if member.isfile():
+                    if member.size > _MAX_MEMBER_BYTES:
+                        raise BundleReadError(
+                            f"Archive member {member.name!r} exceeds the size limit "
+                            f"({member.size} > {_MAX_MEMBER_BYTES} bytes)"
+                        )
+                    total_bytes += member.size
+                    if total_bytes > _MAX_TOTAL_BYTES:
+                        raise BundleReadError(
+                            f"Archive decompressed size exceeds the limit "
+                            f"({_MAX_TOTAL_BYTES} bytes)"
+                        )
                     parts = member.name.split("/", 1)
                     if root_dir is None:
                         root_dir = parts[0]
